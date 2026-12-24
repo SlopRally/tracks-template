@@ -1,0 +1,32 @@
+name: Update the track list
+
+on:
+  push:
+    paths: ['tracks/**', 'sloprally.json', 'tools/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: index-${{ github.ref }}
+
+jobs:
+  index:
+    # The game reads the default branch only.
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - run: node tools/index.mjs
+      - name: Save index.json
+        run: |
+          git add index.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: update the track list"
+          git pull --rebase
+          git push
